@@ -42,7 +42,8 @@ claude plugin install dev-plugin@sinminbeom
 | 문서 | 설명 |
 |------|------|
 | `rules/design-patterns.md` | 설계·디자인 패턴 — SOLID, 전역 변수·전역 함수 지양, 패턴 적용 신호 표, 언어 형태만 정하는 패턴, 사용자 확인이 필요한 패턴, 적용하지 않는 경우, 적용 범위·보고 |
-| `rules/python.md` | Python 코딩 컨벤션 — 클래스 래핑(전역 함수 대신 클래스, 프레임워크 요구·관용 예외, 기존 함수형 코드 유지), 인터페이스(ABC 통일·`Protocol` 예외), 다중상속 정책, 타입 네이밍(`I`/`ab` prefix), 디자인 패턴 구현 형태, 주석·docstring(WHY만) |
+| `rules/common.md` | 공통 컨벤션 — 주석(WHY만), 테스트 원칙 |
+| `rules/python.md` | Python 컨벤션 — 도구 스택(uv·ruff·pyright), src-layout, pyproject 기본값, Glue 3.11 예외, 클래스 래핑(전역 함수 대신 클래스, 프레임워크 요구·관용 예외, 기존 함수형 코드 유지), 인터페이스(ABC 통일·`Protocol` 예외), 다중상속 정책, 타입 네이밍(`I`/`ab` prefix), 데이터 모델, 디자인 패턴 구현 형태, 테스트 규칙, pre-commit |
 | `rules/github.md` | Git 컨벤션 — 타입, Issue·Branch·Commit·PR 형식, 리치 포맷, 태그 |
 | `rules/session.md` | 세션 규칙 — 1 세션 = 1 Issue = 1 PR, Task 분리 기준, 세션 중단 기준·처리 절차 |
 | `rules/terraform.md` | Terraform 프로비저닝 규약 — state 백엔드·락, provider 버전, `default_tags`, tfvars·시크릿 (`*.tf` 등에서만 로드) |

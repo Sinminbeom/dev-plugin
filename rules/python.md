@@ -1,6 +1,85 @@
-# Python 코딩 컨벤션
+# Python 컨벤션
 
-설계 원칙과 패턴 적용 기준은 `design-patterns.md`를 따르고, 그 문서의 전역 변수·전역 함수 지양 원칙을 채택한다.
+설계 원칙과 패턴 적용 기준은 `design-patterns.md`를 따르고, 그 문서의 전역 변수·전역 함수 지양 원칙을 채택한다. 주석과 테스트 원칙은 `common.md`를 따른다.
+
+## 도구 스택
+
+| 목적 | 도구 |
+|------|------|
+| 패키지 관리 | uv |
+| 린팅/포맷팅 | ruff |
+| 타입체킹 | pyright |
+| 테스트 (옵션) | pytest |
+| 훅 자동화 (옵션) | pre-commit |
+
+- Python 3.14+ 필수 (AWS Glue 사용 시 예외 — 아래 "AWS Glue 예외" 참조)
+- 빌드 백엔드는 uv 기본값을 따른다 (별도 지정 금지). 기존 프로젝트의 빌드 백엔드는 전환하지 않고, 신규 프로젝트로 복사하지도 않는다.
+- 의존성 그룹: `dev` (필수), 필요 시 `lint`/`test` 추가
+
+## 프로젝트 구조 (src-layout)
+
+```
+project-root/
+├── src/package_name/
+├── tests/
+├── .pre-commit-config.yaml
+├── pyproject.toml
+└── README.md
+```
+
+bioinformatics·인프라 프로젝트는 다음 디렉터리를 추가로 사용한다.
+
+| 디렉터리 | 용도 |
+|----------|------|
+| `scripts/` | Nextflow·컨테이너에서 직접 호출되는 셸 스크립트 |
+| `tools/` | 데이터 정리·빌드·배포 보조 도구 |
+| `data/` | 원본·참조·메타·예제 데이터 |
+| `results/` | 분석 산출물·보고서 |
+| `workflows/` | Nextflow 파이프라인 정의 |
+| `containers/` | 이미지별 Dockerfile (다중 컨테이너 시) |
+| `src/r/` | R 분석 코드 (`renv.lock` 기반) |
+| `.devcontainer/` | VS Code 개발 컨테이너 설정 |
+
+## pyproject.toml — 기본값과 다르게 정한 값
+
+도구 기본값과 동일한 설정은 적지 않는다.
+
+```toml
+[project]
+requires-python = ">=3.14"
+
+[dependency-groups]
+dev = ["ruff", "pyright", "pytest", "pytest-cov", "pre-commit"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP"]
+ignore = ["E501"]  # formatter가 처리
+
+[tool.ruff.lint.pep8-naming]
+ignore-names = ["ab*"]  # 추상 클래스 ab~ 접두사(타입 네이밍) — 없으면 N801
+
+[tool.pyright]
+executionEnvironments = [{ root = "src" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = ["-q", "--cov=src"]
+```
+
+`pythonVersion`·`typeCheckingMode`는 지정하지 않는다.
+
+## AWS Glue 예외 (Python 3.11 고정)
+
+AWS Glue 5.0 런타임은 Python 3.11에 고정되어 있다. Glue 런타임에서 실행되는 코드는 3.11로 핀한다.
+
+적용 대상:
+
+- Glue Job 스크립트
+- Glue Job에서 `--additional-python-modules` 또는 `--extra-py-files`로 로드되는 자체 wheel·zip 패키지
+- 위 코드를 import하는 공용 라이브러리(런타임에 Glue worker에서 실행되는 부분)
+
+**repo 하나 = 런타임 하나.** Glue 코드가 있는 repo는 전체를 이 버전으로 핀한다. worker에서 실행되지 않는 코드(CDK·Terraform 래퍼·로컬 CLI 등)는 섞지 말고 별도 repo에 둔다.
 
 ## 클래스 래핑
 
@@ -51,6 +130,20 @@
 
 - 구현체는 접두사 없이 구체적인 이름을 쓴다 (`IStorage` / `abStorage` ← `S3Storage`)
 - prefix 대소문자가 비대칭인 이유: 단일 문자 `I`는 PascalCase에 자연스럽게 녹아들지만, 다중 문자 `ab`는 소문자로 두어야 prefix임이 시각적으로 명확하다
+- ruff pep8-naming(`N`)과는 pyproject의 `ignore-names = ["ab*"]`로 맞춘다
+
+## 데이터 모델 설계 원칙
+
+| 구조 | 사용 목적 |
+|------|-----------|
+| `dict` | 단순 JSON·임시 데이터 (검증 없음) |
+| `dataclass` | 내부 구조·DTO (`frozen=True` 권장) |
+| `class` | 도메인 로직·상태 관리 |
+| `pydantic` | 외부 I/O·설정·검증 (내부 로직엔 과도 사용 금지) |
+
+- 모든 필드 타입 명시 (Pyright 검증 가능하게)
+- 가능한 한 불변 구조 사용
+- 검증은 `pydantic`, 내부 연산은 `dataclass`/일반 `class`로 분리
 
 ## 디자인 패턴 구현
 
@@ -69,18 +162,38 @@
 | Template Method | `ab~` 추상 클래스 |
 | Decorator·Proxy | 함수 단위는 꾸밀 클래스가 아닌 별도 유틸리티 클래스의 메서드로 둔 데코레이터(메서드 종류는 클래스 래핑 기준, 예: `@Retry.with_backoff(...)`). 객체 단위는 같은 `I~`를 구현하는 래퍼로, 감싸는 클래스를 상속하지 않고 `I~`가 없으면 추출한다. 표준 라이브러리 데코레이터(`functools.cache`·`cached_property` 등)는 그대로 쓰고, 직접 작성하면서 캐시처럼 상태가 필요한 것만 객체 단위 래퍼의 인스턴스에 둔다 |
 
-## 주석·docstring
+## 테스트 규칙
 
-**코드는 WHAT을 말하고, 주석은 WHY를 말한다.** 대부분의 클래스·함수는 docstring·설명 주석 없이 작성하고, 이름과 타입 시그니처가 의도를 드러내게 한다.
+테스트 원칙(무엇을 테스트할지)은 `common.md`를 따른다.
 
-주석은 코드만 봤을 때 "왜 이렇게 했지?"라는 질문이 나올 곳에만 단다.
+| 항목 | 규칙 |
+|------|------|
+| 테스트 디렉터리 | `tests/` 루트 |
+| Fixture | 반복되는 준비 코드는 `conftest.py` |
+| 독립성 | 테스트 간 상태 공유 금지 |
 
-| 케이스 | 예시 |
-| --- | --- |
-| 외부 시스템·라이브러리 제약 | `# Stripe API는 amount를 cents 단위로 받음` |
-| 일견 이상해 보이지만 이유가 있는 코드 | `# v1 API 호환성 위해 null도 허용` |
-| 일반적 방법과 일부러 다르게 짠 부분 | `# set 대신 list — 입력 순서 보존 필요` |
-| 지우면 안 되는 이유가 비자명 | `# 이 라인 제거하면 macOS에서 path 인코딩 깨짐` |
+## pre-commit (옵션)
 
-- 공개 API(라이브러리·패키지 사용자에게 노출되는 시그니처)는 docstring 권장
-- WHAT을 반복하는 주석 금지 — 이름이 이미 말하는 내용을 다시 적지 않는다
+`.pre-commit-config.yaml`에 다음 hook을 구성한다.
+
+```yaml
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        entry: uv run ruff check --fix
+        language: system
+      - id: ruff-format
+        entry: uv run ruff format
+        language: system
+      - id: pyright
+        entry: uv run pyright
+        language: system
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: check-yaml
+      - id: check-toml
+      - id: detect-private-key
+      - id: check-merge-conflict
+```

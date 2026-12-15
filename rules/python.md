@@ -1,3 +1,11 @@
+---
+paths:
+  - "**/*.py"
+  - "**/*.pyi"
+  - "**/pyproject.toml"
+  - "**/uv.lock"
+---
+
 # Python 컨벤션
 
 설계 원칙과 패턴 적용 기준은 `design-patterns.md`를 따르고, 그 문서의 전역 변수·전역 함수 지양 원칙을 채택한다. 주석과 테스트 원칙은 `common.md`를 따른다.

@@ -6,17 +6,17 @@
 
 ```bash
 # 1. 마켓플레이스 등록
-claude plugin marketplace add sinminbeom/dev-plugin
+claude plugin marketplace add minbeomshin/dev-plugin
 
 # 2. 플러그인 설치
-claude plugin install dev-plugin@sinminbeom
+claude plugin install dev-plugin@minbeomshin
 ```
 
 또는 Claude Code 세션 안에서:
 
 ```
-/plugin marketplace add sinminbeom/dev-plugin
-/plugin install dev-plugin@sinminbeom
+/plugin marketplace add minbeomshin/dev-plugin
+/plugin install dev-plugin@minbeomshin
 ```
 
 ## 사용
